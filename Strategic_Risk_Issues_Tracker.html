@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Strategic Risk Issues Tracker</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',Arial,sans-serif;background:#F1F5F9;min-height:100vh;font-size:13px}
+  .header{background:#0F172A;color:#fff;padding:0 28px;height:60px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+  .header-left{display:flex;align-items:center;gap:14px}
+  .logo{width:36px;height:36px;border-radius:8px;background:linear-gradient(135deg,#3B82F6,#1E3A5F);display:flex;align-items:center;justify-content:center;font-size:18px}
+  .header-title{font-weight:800;font-size:14px;letter-spacing:-.01em}
+  .header-sub{font-size:11px;color:#94A3B8;margin-top:1px}
+  .header-right{display:flex;align-items:center;gap:8px}
+  .nav-btn{background:transparent;border:1px solid transparent;color:#94A3B8;padding:7px 13px;border-radius:7px;cursor:pointer;font-family:inherit;font-weight:600;font-size:12px}
+  .nav-btn.active{background:#1E293B;color:#60A5FA;border-color:#334155}
+  .nav-btn:hover{color:#fff}
+  .btn{cursor:pointer;border:none;border-radius:7px;font-family:inherit;font-weight:600;font-size:12px;padding:7px 14px}
+  .btn-primary{background:#2563EB;color:#fff}
+  .btn-secondary{background:#1E3A5F;color:#60A5FA;border:1px solid #2563EB}
+  .btn-ghost{background:#F3F4F6;color:#374151}
+  .btn-danger{background:#FFF1F2;color:#BE123C;border:1px solid #FDA4AF}
+  .btn-orange{background:#EA580C;color:#fff}
+  .divider{width:1px;height:22px;background:#334155;margin:0 4px}
+  .breadcrumb{padding:10px 28px;display:flex;align-items:center;gap:6px;font-size:12px;color:#6B7280}
+  .breadcrumb a{color:#2563EB;font-weight:600;cursor:pointer;text-decoration:none}
+  .main{padding:0 28px 40px}
+  .card{background:#fff;border-radius:11px;border:1px solid #E5E7EB;padding:18px 22px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+  .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .kpi-card{background:#fff;border-radius:11px;border:1px solid #E5E7EB;padding:18px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+  .kpi-icon{font-size:22px;margin-bottom:5px}
+  .kpi-value{font-size:32px;font-weight:800;line-height:1}
+  .kpi-label{font-size:10px;color:#6B7280;margin-top:5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+  .alert-banner{background:#FFF7ED;border:1px solid #FDBA74;border-radius:11px;padding:13px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .section-title{font-weight:700;font-size:14px;color:#111827;margin-bottom:13px}
+  .country-row{display:flex;align-items:center;justify-content:space-between;padding:8px 11px;border-radius:7px;background:#F9FAFB;border:1px solid #E5E7EB;cursor:pointer;margin-bottom:6px}
+  .country-row:hover{background:#EFF6FF}
+  .country-name{font-weight:600;font-size:12px;color:#374151}
+  .badge{border-radius:20px;padding:2px 9px;font-size:10px;font-weight:700;display:inline-block}
+  .badge-blue{background:#EFF6FF;color:#1D4ED8}
+  .badge-green{background:#F0FDF4;color:#15803D}
+  .badge-orange{background:#FFF7ED;color:#C2410C;border:1px solid #FDBA74}
+  .badge-closed{background:#F0FDF4;color:#15803D;border:1px solid #86EFAC}
+  .badge-pending{background:#F0F9FF;color:#0369A1;border:1px solid #7DD3FC}
+  .bar-row{margin-bottom:9px;cursor:pointer}
+  .bar-row:hover .bar-label{color:#2563EB}
+  .bar-header{display:flex;justify-content:space-between;margin-bottom:3px}
+  .bar-label{font-size:11px;font-weight:600;color:#374151}
+  .bar-count{font-size:11px;color:#6B7280}
+  .bar-bg{background:#E5E7EB;border-radius:99px;height:6px}
+  .bar-fill{background:#2563EB;border-radius:99px;height:6px}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th{text-align:left;padding:9px 12px;color:#4B5563;font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:.04em;border-bottom:2px solid #E5E7EB;background:#F8FAFC}
+  td{padding:10px 12px;border-bottom:1px solid #F3F4F6;vertical-align:top}
+  tr:hover td{background:#F0F9FF}
+  tr.even td{background:#FAFAFA}
+  .truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}
+  .dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:4px}
+  .label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#6B7280;margin-bottom:4px;display:block}
+  input,select,textarea{width:100%;padding:8px 11px;border-radius:7px;border:1px solid #D1D5DB;font-size:12px;font-family:inherit;box-sizing:border-box;outline:none}
+  input:focus,select:focus,textarea:focus{border-color:#2563EB}
+  textarea{resize:vertical;min-height:70px}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .span-2{grid-column:1/-1}
+  .form-actions{display:flex;gap:10px;margin-top:20px}
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:200;display:flex;align-items:center;justify-content:center}
+  .modal{background:#fff;border-radius:14px;padding:28px;width:600px;max-width:95vw;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+  .modal-title{font-weight:800;font-size:17px;color:#111827;margin-bottom:5px}
+  .modal-sub{font-size:12px;color:#6B7280;margin-bottom:18px}
+  .dropzone{border:2px dashed #CBD5E1;border-radius:10px;padding:26px 18px;text-align:center;cursor:pointer;background:#F8FAFC;margin-bottom:14px}
+  .dropzone:hover{border-color:#2563EB;background:#EFF6FF}
+  .dropzone-icon{font-size:30px;margin-bottom:7px}
+  .error-box{background:#FFF1F2;border:1px solid #FDA4AF;border-radius:7px;padding:9px 13px;font-size:12px;color:#BE123C;margin-bottom:13px}
+  .success-box{background:#F0FDF4;border:1px solid #86EFAC;border-radius:7px;padding:9px 13px;font-size:12px;color:#15803D;margin-bottom:13px}
+  .preview-list{background:#F8FAFC;border:1px solid #E5E7EB;border-radius:7px;padding:9px 13px;max-height:140px;overflow-y:auto;font-size:11px;margin-bottom:13px}
+  .preview-row{display:flex;gap:10px;padding:3px 0;border-bottom:1px solid #F3F4F6}
+  .mode-card{flex:1;padding:10px 13px;border-radius:7px;cursor:pointer;border:2px solid #E5E7EB}
+  .mode-card.selected{border-color:#1E3A5F;background:#EFF6FF}
+  .mode-label{font-weight:700;font-size:12px}
+  .mode-desc{font-size:10px;color:#6B7280;margin-top:2px}
+  .modal-footer{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+  .toast{position:fixed;bottom:22px;right:22px;padding:11px 18px;border-radius:9px;font-size:12px;font-weight:600;box-shadow:0 4px 20px rgba(0,0,0,.12);z-index:300}
+  .detail-meta{display:flex;gap:22px;flex-wrap:wrap;margin-top:14px}
+  .detail-meta-item .meta-label{font-size:10px;color:#6B7280;font-weight:700;text-transform:uppercase;margin-bottom:2px}
+  .detail-meta-item .meta-value{font-weight:700;color:#374151;font-size:13px}
+  .status-btns{display:flex;gap:9px;flex-wrap:wrap}
+  .status-btn{padding:7px 16px;border-radius:7px;cursor:pointer;font-family:inherit;font-weight:600;font-size:12px;border:1px solid #E5E7EB;background:#F3F4F6;color:#374151}
+  .filter-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:11px;align-items:end}
+  .reminder-item{display:flex;align-items:flex-start;justify-content:space-between;padding:11px 15px;border-radius:9px;margin-bottom:8px;gap:14px}
+  select.inline-status{border-radius:20px;padding:3px 9px;font-size:11px;font-weight:700;cursor:pointer;border-width:1px;border-style:solid}
+  .scroll-y{overflow-y:auto}
+  .gap-6{display:flex;flex-direction:column;gap:14px}
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════════════════════
+const SUBSIDIARIES = ["Angola","Botswana","Cameroon","DR Congo","Gambia","Ghana","Guinea","Kenya 1","Kenya 2","Mozambique","Rwanda","Sierra Leone","South Africa","Tanzania","Zambia"];
+
+const STRESS_AREAS = ["Financial Performance","Competition","Customer Acquisition & Preference","Regulatory Actions","Expansion & Divestment Actions","Project Performance","Technology","Organisational Development & Continual Improvement","Staff Performance / Productivity","Macro-Economic Climate","Suppliers, Partners & Vendors","Response To Policies & Change In Market Dynamics"];
+
+const STATUS_OPTIONS = ["Ongoing","Closed","Pending Review"];
+
+const STATUS_STYLE = {
+  "Ongoing":        {bg:"#FFF7ED",color:"#C2410C",border:"#FDBA74"},
+  "Closed":         {bg:"#F0FDF4",color:"#15803D",border:"#86EFAC"},
+  "Pending Review": {bg:"#F0F9FF",color:"#0369A1",border:"#7DD3FC"},
+};
+
+const JANUARY_ISSUES = [
+  {id:1,country:"Angola",stressArea:"Financial Performance",issue:"Earnings and BT below targets, CIR and NPL ratio outside acceptable limits",actionPlan:"Accelerate Balance Sheet Growth: Drive retail deposit mobilisation, scale SME/corporate lending, deepen oil & gas relationships. Digitise for Speed & Efficiency: Automate SME onboarding and credit processes. Deepen Key Client & Sector Focus (One Bank): Prioritise strategic corporates with integrated cash, trade and FX solutions. Strengthen FX & Trade Flows: Increase FX counterparties and trade finance execution. Stabilise Infrastructure & Execution Capability: Upgrade IT systems and optimise H2H payment capabilities.",resolutionTimeline:"2026-12-31",status:"Ongoing",responsibility:"Joaquim Silva / Eric Agostinho da Costa",stakeholderEmail:"",reportingMonth:"2026-01",reminderDays:30},
+  {id:2,country:"Angola",stressArea:"Competition",issue:"Poor performance compared to competitor banks: Earnings (16th), PBT (16th), CIR (8th) and CAR (10th)",actionPlan:"Accelerate balance sheet growth. Digitise for speed & efficiency. Deepen key client & sector focus (one bank). Strengthen FX & trade flows. Stabilise infrastructure & execution capability.",resolutionTimeline:"2026-12-31",status:"Ongoing",responsibility:"Joaquim Silva / Eric Agostinho da Costa",stakeholderEmail:"",reportingMonth:"2026-01",reminderDays:30},
+  {id:3,country:"Botswana",stressArea:"Financial Performance",issue:"Earning and PBT below targets, CIR outside limit",actionPlan:"The bank has launched a number of initiatives and marketing campaigns to improve transactional banking as well as the customer journey. Continued tight cost control on expenses with current focus on IT vendor cost, process simplification and automation.",resolutionTimeline:"2026-12-31",status:"Ongoing",responsibility:"Kabo Gwafila",stakeholderEmail:"",reportingMonth:"2026-01",reminderDays:30},
+  {id:4,country:"Botswana",stressArea:"Competition",issue:"Ranking of performance compared to competitor banks: Earnings (5th), PBT (5th), CIR (5th) and NPL (5th)",actionPlan:"The bank has launched a number of initiatives and marketing campaigns to improve transactional banking as well as the customer journey. Continued tight cost control on expenses with current focus on IT vendor cost, process simplification and automation.",resolutionTimeline:"2026-12-31",status:"Ongoing",responsibility:"Kabo Gwafila",stakeholderEmail:"",reportingMonth:"2026-01",reminderDays:30},
+  {id:5,country:"Botswana",stressArea:"Expansion & Divestment Actions",issue:"Achievement of the Bank's expansion plan below target due to: macro-economic challenges, delayed strategy execution, growing impairments line, increasing staff costs",actionPlan:"Redefine business model - NII focus; pivot from retail to B&C banking. Accelerate delivery of key strategic initiative intended to drive growth. Realign KPI setting framework. Review and implement ECL model; strengthen recoveries and collections. Organisational optimisation exercise.",resolutionTimeline:"2026-10-31",status:"Ongoing",responsibility:"Kabo Gwafila",stakeholderEmail:"",reportingMonth:"2026-01",reminderDays:30},
+  {id:6,country:"Botswana",stressArea:"Staff Performance / Productivity",issue:"Staff satisfaction ratio (57%) below target. Average appraisal rating of staff across the bank (59%) below target",actionPlan:"Various initiatives are being put in place: Culture transformation. Staff engagement initiatives. To be managed through Performance Improvement Plan (PIP) to ensure that performance gaps are closed.",resolutionTimeline:"2026-12-31",status:"Ongoing",responsibility:"Kabo Gwafila",stakeholderEmail:"",reportingMonth:"2026-01",reminderDays:30},
+  {id:7,country:"Cameroon",stressArea:"Customer Acquisition & Preference",issue:"Number of accounts opened (426), percentage of customers onboarded on at least one channel (44%) below targets and percentage active accounts/customers below target",actionPlan:"Bulk SMS Campaigns via Access More and USSD to inactive and new customers. Integration of New Electronic Packages: Customers can now be enrolled on an electronic package at account opening, ensuring immediate onboarding to digital solutions.",resolutionTimeline:"2026-06-30",status:"Ongoing",responsibility:"Kweudou Franck Loic",stakeholderEmail:"",reportingMonth:"2026-01",reminderDays:30},
+  {id:8,country:"DR Congo",stressArea:"Competition",issue:"Ranking of performance compared to competitor banks: Earnings (11th), PBT (11th) & CIR (11th)",actionPlan:"Two branches at the east part of DRC remained closed since January 2025 due to Rebel occupation. Working to catch up on 5-year strategy 2023-2025. Improve customer service to improve account opening, deposit growth and transaction volume. Process automation. Increase the sell force (Marketing staff).",resolutionTimeline:"2026-05-30",status:"Ongoing",responsibility:"Prestila Tusevo Kivovela",stakeholderEmail:"",reportingMonth:"2026-01",reminderDays:30},
+  {id:9,country:"DR Congo",stressArea:"Customer Acquisition & Preference",issue:"Number of accounts opened below target (1,481)",actionPlan:"Building new products and services to catch up with competition based on market need e.g. PrimusPlus; pilot test is ongoing at customer level and Approval from Central Bank has been initiated.",resolutionTimeline:"2026-12-31",status:"Ongoing",responsibility:"Prestila Tusevo Kivovela",stakeholderEmail:"",reportingMonth:"2026-01",reminderDays:30},
+  {id:10,country:"Gambia",stressArea:"Competition",issue:"Ranking of performance compared to competitor banks: Earnings (11th), PBT (11th) & CIR (11th)",actionPlan:"Mobilise more deposits to generate NRFF. Also, work on strengthening the loan book to generate more income.",resolutionTimeline:"2026-12-31",status:"Ongoing",responsibility:"Hanna Camara",stakeholderEmail:"",reportingMonth:"2026-01",reminderDays:30},
+  {id:11,country:"Gambia",stressArea:"Customer Acquisition & Preference",issue:"Number of accounts opened (546), Percentage of active accounts/customers (15) below targets",actionPlan:"The bank is recruiting more staff, interns and DSA to the marketing department to bolster account opening.",resolutionTimeline:"2026-03-31",status:"Ongoing",responsibility:"Madi Susso / Yaa Kanni Jobe",stakeholderEmail:"",reportingMonth:"2026-01",reminderDays:30},
+  {id:12,country:"Gambia",stressArea:"Technology",issue:"Number of major external system downtime within the period (4)",actionPlan:"These technology issues have been resolved.",resolutionTimeline:"2026-01-31",status:"Closed",responsibility:"Madi Susso / Yaa Kanni Jobe",stakeholderEmail:"",reportingMonth:"2026-01",reminderDays:30},
+  {id:13,country:"Ghana",stressArea:"Customer Acquisition & Preference",issue:"Number of accounts opened below target (27,581)",actionPlan:"The bank is currently running some promotional activities to boost the number of accounts opened and onboard customers on at least one channel.",resolutionTimeline:"2026-03-31",status:"Ongoing",responsibility:"Narh Amanotey",stakeholderEmail:"",reportingMonth:"2026-01",reminderDays:30},
+  {id:14,country:"Ghana",stressArea:"Regulatory Actions",issue:"Count of regulatory sanctions paid (1)",actionPlan:"These are minor penalties originating from cash shortages and counterfeit notes sent to the BOG. Steps are being taken to curb the frequency of these events.",resolutionTimeline:"2026-01-31",status:"Closed",responsibility:"Emefa Dzidzienyo",stakeholderEmail:"",reportingMonth:"2026-01",reminderDays:30},
+  {id:15,country:"Kenya 1",stressArea:"Financial Performance",issue:"PBT below targets. CIR and NPL ratio outside acceptable limits",actionPlan:"Following resumption of lending activities, management expects the loss-making position to reverse by end of Q2 2026. Drive sustainable revenue growth. Continue cost-cutting to improve profitability. Capital injection recognised with current capital position within regulatory limit but below internal limit.",resolutionTimeline:"2026-06-30",status:"Ongoing",responsibility:"John Nganga",stakeholderEmail:"",reportingMonth:"2026-01",reminderDays:30},
+  {id:16,country:"Kenya 1",stressArea:"Competition",issue:"Poor performance relative to competitor banks",actionPlan:"With the final integration of NBK the bank is taking steps to realign to profitability.",resolutionTimeline:"2026-05-31",status:"Ongoing",responsibility:"John Nganga",stakeholderEmail:"",reportingMonth:"2026-01",reminderDays:30},
+  {id:17,country:"Kenya 1",stressArea:"Customer Acquisition & Preference",issue:"Number of accounts opened below target, percentage of customers onboarded on channels and percentage of active accounts/customers below target",actionPlan:"Lending activities resumed in mid-December, expected to drive turnaround. Enhanced cross-selling and targeted campaigns such as Save with Us, Win with Us to boost customer engagement and revenue generation.",resolutionTimeline:"2026-03-31",status:"Ongoing",responsibility:"John Nganga",stakeholderEmail:"",reportingMonth:"2026-01",reminderDays:30},
+  {id:18,country:"Kenya 2",stressArea:"Financial Performance",issue:"Earnings & PBT below target. NPL ratio (25.77%) & CIR (76%) outside acceptable limit",actionPlan:"Enhanced cost management through operational efficiency by fully embracing technology. Investing in assets yielding higher returns like the FX Carry product recently approved by ALCO. Businesses to do thorough KYC to ensure new loans do not turn out to be non-performing. Revamped loan recovery plan including disposing of collateral.",resolutionTimeline:"2026-12-31",status:"Ongoing",responsibility:"Erick Ochieng",stakeholderEmail:"",reportingMonth:"2026-01",reminderDays:30},
+  {id:19,country:"Kenya 2",stressArea:"Competition",issue:"Weak performance relative to competitor banks: Earnings (3rd), PBT (6th), CIR (6th), NPL (8th) and CAR (8th)",actionPlan:"The bank has an ambitious growth plan in 2026 to drastically improve its competitive edge. Revamping recovery plan and onboarding of new loans. Cost cutting measures to enhance profitability. Growing customer deposits.",resolutionTimeline:"2026-12-31",status:"Ongoing",responsibility:"Erick Ochieng",stakeholderEmail:"",reportingMonth:"2026-01",reminderDays:30},
+  {id:20,country:"Mozambique",stressArea:"Financial Performance",issue:"CAR (15.29%) below target. NPL ratio (6.69%) outside acceptable limit",actionPlan:"Management projects the NPL ratio to decline to approximately 4.5% by year-end, supported by loan book growth from MZN 6.8bn to MZN 8.8bn, cash recoveries of ~MZN 102m, and regulatory write-offs of ~MZN 260m. Loan growth driven by a pre-identified USD 44m pipeline in manufacturing, energy, oil & gas, logistics and construction.",resolutionTimeline:"2026-12-31",status:"Ongoing",responsibility:"Alfredo Mondlane / Luckson Pfukwa",stakeholderEmail:"",reportingMonth:"2026-01",reminderDays:30},
+  {id:21,country:"Mozambique",stressArea:"Customer Acquisition & Preference",issue:"Number of accounts opened and percentage of customers onboarded on the Bank's channels below targets",actionPlan:"Implement targeted acquisition drives: activate corporate payroll partnerships; increase presence at events for mass onboarding; intensify digital and branch-level marketing; strengthen cross-selling and referral initiatives; enforce weekly KPI tracking.",resolutionTimeline:"2026-06-30",status:"Ongoing",responsibility:"Josephine Eva Arthur / Luckson Pfukwa",stakeholderEmail:"",reportingMonth:"2026-01",reminderDays:30},
+  {id:22,country:"Mozambique",stressArea:"Staff Performance / Productivity",issue:"Staff satisfaction ratio (64%), appraisal rating below targets (59%) and staff average months on grade above stipulated timeline",actionPlan:"Implement employee satisfaction score remediation action plan. Implement employee engagement plan. Drive employee productivity through the above-mentioned plans.",resolutionTimeline:"2026-12-31",status:"Ongoing",responsibility:"Sara Timana / Luckson Pfukwa",stakeholderEmail:"",reportingMonth:"2026-01",reminderDays:30},
+  {id:23,country:"Rwanda",stressArea:"Financial Performance",issue:"Earnings and PBT below targets",actionPlan:"Prioritise operational sufficiency. Loan to customers a good proportion of deposits to build profit while maintaining enough liquidity. Strengthen core business including retail personal banking and business banking to drive revenue and PBT.",resolutionTimeline:"2026-12-31",status:"Ongoing",responsibility:"Emmanuel Shukuru / Jules Mukulira",stakeholderEmail:"",reportingMonth:"2026-01",reminderDays:30},
+  {id:24,country:"Rwanda",stressArea:"Competition",issue:"Weak performance relative to competitor banks: Earnings (7th), PBT (7th), CIR (5th), NPL (9th)",actionPlan:"Strengthening the core business which includes building the retail personal banking and business banking; strengthening the corporate and commercial business is expected to drive revenue and PBT.",resolutionTimeline:"2026-12-31",status:"Ongoing",responsibility:"Emmanuel Shukuru / Jules Mukulira",stakeholderEmail:"",reportingMonth:"2026-01",reminderDays:30},
+  {id:25,country:"Rwanda",stressArea:"Customer Acquisition & Preference",issue:"Number of accounts opened below target",actionPlan:"Reduce use of manual systems and introduce disruptive technologies providing hyper personalised experiences and predictive real-time data. Establish and deploy a dedicated salesforce across Rwanda to grow target customer base.",resolutionTimeline:"2026-12-31",status:"Ongoing",responsibility:"Natacha Sandrine Umuhoza / Ethan Desire Rugamba / Jules Mukulira",stakeholderEmail:"",reportingMonth:"2026-01",reminderDays:30},
+  {id:26,country:"Rwanda",stressArea:"Staff Performance / Productivity",issue:"Staff satisfaction ratio (66%), average appraisal rating below targets (65.9%) and staff average months on grade above stipulated timeline",actionPlan:"Salary survey conducted and memo submitted proposing improvements to staff loan benefits. Structured career sessions and comprehensive career mapping exercise by September 2026. Recruitment of additional staff within SBUs. Rolling out targeted training programmes to enhance performance and retention.",resolutionTimeline:"2026-09-30",status:"Ongoing",responsibility:"Diana Joy Melissa Natukunda / Jules Mukulira",stakeholderEmail:"",reportingMonth:"2026-01",reminderDays:30},
+  {id:27,country:"Sierra Leone",stressArea:"Customer Acquisition & Preference",issue:"Number of accounts opened (638), percentage of customers onboarded on channels (0%), percentage of active customers/accounts (16.10%) below targets",actionPlan:"Launching targeted acquisition campaigns focusing on SMEs, salaried workers and youth segments. Storming session arranged to help with onboarding new customers. Strengthen relationship management by assigning increased monthly account opening targets to Account Officers and Relationship Managers.",resolutionTimeline:"2026-03-31",status:"Ongoing",responsibility:"Jean Ngegba",stakeholderEmail:"",reportingMonth:"2026-01",reminderDays:30},
+  {id:28,country:"South Africa",stressArea:"Financial Performance",issue:"Earnings, PBT and CAR (17.63%) below targets. NPL ratio (8.46%) outside limit",actionPlan:"For FY 2026 an operating profit breakeven is targeted driven by the revised Access Bank SA strategy and cost optimisation initiatives. Bond portfolio of circa R800m to be sold in Feb 2026 realising ~R123m profit to maintain CAR levels. Further cost reductions through staff optimisation in process. Sunsetting unnecessary vendors and reducing discretionary spend.",resolutionTimeline:"2026-12-31",status:"Ongoing",responsibility:"Kishan Dahya",stakeholderEmail:"",reportingMonth:"2026-01",reminderDays:30},
+  {id:29,country:"South Africa",stressArea:"Competition",issue:"Weak performance relative to competitor banks",actionPlan:"For FY 2026 an operating profit breakeven is targeted driven by the revised Access Bank SA strategy. Further cost reductions and cost optimisation savings underway including sunsetting unnecessary vendors and reducing discretionary spend.",resolutionTimeline:"2026-12-31",status:"Ongoing",responsibility:"Kishan Dahya",stakeholderEmail:"",reportingMonth:"2026-01",reminderDays:30},
+  {id:30,country:"South Africa",stressArea:"Customer Acquisition & Preference",issue:"Number of accounts opened and percentage of active customers/accounts below target",actionPlan:"There is a sufficient pipeline in place. The team is currently finalising documentary requirements such as FICA documentation to enable more accounts to be opened.",resolutionTimeline:"2026-04-30",status:"Ongoing",responsibility:"Norman Neuwenhuys / Thembisile Gxuluwe",stakeholderEmail:"",reportingMonth:"2026-01",reminderDays:30},
+  {id:31,country:"Tanzania",stressArea:"Financial Performance",issue:"Earnings, PBT and CAR below targets. CIR outside acceptable limit",actionPlan:"MoM earnings and PBT have improved, supporting a stronger market position over time. The Bank has BOT approval to comply with CIR by 2027. Converting existing Non-Cumulative irredeemable preference shares to raise CETI to 14.9% to ensure compliance both regulatory and internal limits.",resolutionTimeline:"2027-12-31",status:"Ongoing",responsibility:"John Joseph Mollel",stakeholderEmail:"",reportingMonth:"2026-01",reminderDays:30},
+  {id:32,country:"Tanzania",stressArea:"Competition",issue:"Weak performance relative to competitor banks: Earnings (5th), PBT (10th), CIR (10th), NPL (12th) and CAR (11th)",actionPlan:"MoM earnings and PBT have improved, supporting a stronger market position over time. The Bank has BOT approval to comply with CIR by 2027. Converting existing Non-Cumulative irredeemable preference shares to raise CETI to 14.9% to ensure compliance both regulatory and internal limits.",resolutionTimeline:"2027-12-31",status:"Ongoing",responsibility:"John Joseph Mollel",stakeholderEmail:"",reportingMonth:"2026-01",reminderDays:30},
+  {id:33,country:"Zambia",stressArea:"Financial Performance",issue:"Earnings and BT below targets",actionPlan:"Improving the earnings streams will ultimately result in improved PBT. Put in place effective cost management initiatives and ensure accountability for budget overruns. Utilise any available tax benefits to reduce tax burden.",resolutionTimeline:"2026-06-30",status:"Ongoing",responsibility:"Chresta C. Kaluba",stakeholderEmail:"",reportingMonth:"2026-01",reminderDays:30},
+  {id:34,country:"Zambia",stressArea:"Expansion & Divestment Actions",issue:"Achievement of the Bank's expansion plan below target",actionPlan:"Outstanding initiatives have been reprioritised with clear ownership and timelines. Enhanced monitoring and tracking, accelerated stakeholder engagement, and regular progress reviews have been implemented.",resolutionTimeline:"2026-06-30",status:"Ongoing",responsibility:"Chresta C. Kaluba",stakeholderEmail:"",reportingMonth:"2026-01",reminderDays:30},
+];
+
+// ═══════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════
+let state = {
+  issues: JSON.parse(JSON.stringify(JANUARY_ISSUES)),
+  view: 'dashboard', // dashboard | list | detail | add | reminders
+  selectedId: null,
+  filterCountry: 'All', filterStatus: 'All', filterArea: 'All', search: '',
+  reminderLog: [],
+  loadedMonth: '2026-01',
+  form: {},
+  editingId: null,
+  uploadModal: false, uploadPreview: null, uploadMode: 'replace', uploadError: '',
+  toast: null, toastTimer: null,
+};
+let _nextId = 500;
+const newId = () => _nextId++;
+
+// ═══════════════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════════════
+function daysUntil(d) {
+  if (!d) return null;
+  const t = new Date(d), now = new Date(); now.setHours(0,0,0,0);
+  return Math.ceil((t - now) / 86400000);
+}
+function fmtDate(d) {
+  if (!d) return '—';
+  const dt = new Date(d);
+  if (isNaN(dt)) return d;
+  return dt.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+}
+function urgency(issue) {
+  const d = daysUntil(issue.resolutionTimeline);
+  if (issue.status === 'Closed') return 'closed';
+  if (d === null) return 'none';
+  if (d <= 14) return 'critical';
+  if (d <= (issue.reminderDays||30)) return 'warning';
+  return 'ok';
+}
+const URG = {
+  critical:{dot:'#EF4444',label:'Due Soon'},
+  warning: {dot:'#F59E0B',label:'Approaching'},
+  ok:      {dot:'#10B981',label:'On Track'},
+  closed:  {dot:'#6B7280',label:'Closed'},
+  none:    {dot:'#D1D5DB',label:'—'},
+};
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function statusBadge(s) {
+  const st = STATUS_STYLE[s] || STATUS_STYLE['Ongoing'];
+  return `<span class="badge" style="background:${st.bg};color:${st.color};border:1px solid ${st.border}">${esc(s)}</span>`;
+}
+function showToast(msg, type='success') {
+  if (state.toastTimer) clearTimeout(state.toastTimer);
+  const colors = {success:{bg:'#F0FDF4',color:'#166534',border:'#86EFAC'}, error:{bg:'#FEE2E2',color:'#991B1B',border:'#FCA5A5'}, info:{bg:'#EFF6FF',color:'#1D4ED8',border:'#BFDBFE'}};
+  const c = colors[type]||colors.success;
+  const el = document.getElementById('toast');
+  if (el) { el.style.cssText=`background:${c.bg};color:${c.color};border:1px solid ${c.border};display:block`; el.textContent=msg; }
+  state.toastTimer = setTimeout(()=>{ if(el) el.style.display='none'; }, 3200);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// EXCEL EXPORT
+// ═══════════════════════════════════════════════════════════════
+function exportToExcel() {
+  if (!window.XLSX) { showToast('XLSX library not available','error'); return; }
+  const headers = ['Country','Stress Area','Issue Description','Action Plan','Resolution Timeline','Status','Responsibility','Stakeholder Email','Reporting Month','Reminder Days Before Deadline'];
+  const rows = state.issues.map(i => [i.country,i.stressArea,i.issue,i.actionPlan,i.resolutionTimeline,i.status,i.responsibility||'',i.stakeholderEmail||'',i.reportingMonth,i.reminderDays||30]);
+  const ws = XLSX.utils.aoa_to_sheet([headers,...rows]);
+  ws['!cols'] = [14,20,40,50,16,14,28,26,12,12].map(w=>({wch:w}));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Monthly Issues');
+
+  // Instructions sheet
+  const inst = [
+    ['STRATEGIC RISK ISSUES TRACKER — MONTHLY TEMPLATE'],[''],
+    ['HOW TO USE:'],
+    ['1. This file contains the current issues. Update statuses, add new rows, or close resolved ones.'],
+    ['2. For a new month: update the Reporting Month column to the new month (YYYY-MM format e.g. 2026-02)'],
+    ['3. Add new issues as new rows below the existing data.'],
+    ['4. Change Status to Closed for resolved issues.'],
+    ['5. Save this file, then open the tracker dashboard and click Upload Monthly Report.'],
+    ['6. Select Replace All for a fresh month load, or Merge to update existing and add new.'],
+    [''],['COLUMN GUIDE:'],
+    ['Country — must be one of the 15 subsidiaries exactly as listed'],
+    ['Stress Area — must match one of the 12 stress areas exactly'],
+    ['Resolution Timeline — format: YYYY-MM-DD e.g. 2026-12-31'],
+    ['Status — Ongoing / Closed / Pending Review'],
+    ['Reporting Month — format: YYYY-MM e.g. 2026-02'],
+    ['Reminder Days Before Deadline — number of days before deadline to trigger reminder (default 30)'],
+    [''],['DO NOT rename column headers — the tracker reads them by name.'],
+  ];
+  const ws2 = XLSX.utils.aoa_to_sheet(inst);
+  ws2['!cols'] = [{wch:80}];
+  XLSX.utils.book_append_sheet(wb, ws2, 'Instructions');
+
+  XLSX.writeFile(wb, `Strategic_Risk_Issues_${state.loadedMonth||'template'}.xlsx`);
+  showToast('Excel file downloaded successfully');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// EXCEL IMPORT
+// ═══════════════════════════════════════════════════════════════
+const COL_MAP = {'Country':'country','Stress Area':'stressArea','Issue Description':'issue','Action Plan':'actionPlan','Resolution Timeline':'resolutionTimeline','Status':'status','Responsibility':'responsibility','Stakeholder Email':'stakeholderEmail','Reporting Month':'reportingMonth','Reminder Days Before Deadline':'reminderDays'};
+
+function handleFileInput(file) {
+  state.uploadError = ''; state.uploadPreview = null; render();
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      if (!window.XLSX) { state.uploadError='XLSX library not available.'; render(); return; }
+      const wb = XLSX.read(e.target.result, {type:'binary'});
+      const sn = wb.SheetNames.find(n=>/issue/i.test(n)) || wb.SheetNames[0];
+      const raw = XLSX.utils.sheet_to_json(wb.Sheets[sn], {defval:''});
+      if (!raw.length) { state.uploadError='No data rows found in sheet.'; render(); return; }
+      const parsed = raw.map(row => {
+        const m = {};
+        for (const [k,v] of Object.entries(row)) {
+          const ck = k.replace(/\n/g,' ').trim();
+          const match = Object.entries(COL_MAP).find(([mk])=>mk.replace(/\n/g,' ').trim().toLowerCase()===ck.toLowerCase());
+          if (match) m[match[1]] = String(v).trim();
+        }
+        return {id:newId(),country:m.country||'',stressArea:m.stressArea||'',issue:m.issue||'',actionPlan:m.actionPlan||'',resolutionTimeline:m.resolutionTimeline||'',status:m.status||'Ongoing',responsibility:m.responsibility||'',stakeholderEmail:m.stakeholderEmail||'',reportingMonth:m.reportingMonth||'',reminderDays:parseInt(m.reminderDays)||30};
+      }).filter(r=>r.country&&r.issue);
+      if (!parsed.length) { state.uploadError='Could not map any rows. Check column headers match the template.'; render(); return; }
+      state.uploadPreview = parsed; render();
+    } catch(err) { state.uploadError='Error reading file: '+err.message; render(); }
+  };
+  reader.readAsBinaryString(file);
+}
+
+function confirmUpload() {
+  if (!state.uploadPreview) return;
+  if (state.uploadMode === 'replace') {
+    state.issues = state.uploadPreview;
+  } else {
+    const keys = new Set(state.issues.map(i=>`${i.country}|${i.stressArea}|${i.issue}`));
+    const newOnes = state.uploadPreview.filter(i=>!keys.has(`${i.country}|${i.stressArea}|${i.issue}`));
+    state.issues = state.issues.map(ex => {
+      const m = state.uploadPreview.find(u=>u.country===ex.country&&u.stressArea===ex.stressArea&&u.issue===ex.issue);
+      return m ? {...ex,...m,id:ex.id} : ex;
+    }).concat(newOnes);
+  }
+  const months = [...new Set(state.uploadPreview.map(i=>i.reportingMonth).filter(Boolean))];
+  if (months.length) state.loadedMonth = months[0];
+  state.uploadModal = false; state.uploadPreview = null; state.uploadError = '';
+  showToast(`${state.issues.length} issues loaded (${state.uploadMode} mode)`);
+  state.view = 'dashboard'; render();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ACTIONS
+// ═══════════════════════════════════════════════════════════════
+function navigate(view, id) { state.view=view; if(id!==undefined) state.selectedId=id; render(); }
+function updateStatus(id, status) {
+  state.issues = state.issues.map(i=>i.id===id?{...i,status}:i);
+  if (state.selectedId===id) {} // detail page re-renders
+  showToast(`Status updated to "${status}"`); render();
+}
+function deleteIssue(id) { state.issues=state.issues.map(i=>i).filter(i=>i.id!==id); state.view='list'; showToast('Issue deleted','info'); render(); }
+function sendReminder(issue) {
+  state.reminderLog.unshift({id:Date.now(),country:issue.country,area:issue.stressArea,to:issue.stakeholderEmail||issue.responsibility||'—',sentAt:new Date().toLocaleString(),daysLeft:daysUntil(issue.resolutionTimeline),subject:`[Strategic Risk] Action Required: ${issue.stressArea} – ${issue.country}`});
+  showToast(`Reminder queued for ${issue.country}`); render();
+}
+function sendAllReminders() { overdueList().forEach(sendReminder); showToast(`${overdueList().length} reminders queued`); render(); }
+function overdueList() { return state.issues.filter(i=>i.status!=='Closed'&&(()=>{const d=daysUntil(i.resolutionTimeline);return d!==null&&d<=(i.reminderDays||30);})()); }
+
+function openAdd() { state.form={country:SUBSIDIARIES[0],stressArea:STRESS_AREAS[0],issue:'',actionPlan:'',resolutionTimeline:'',status:'Ongoing',responsibility:'',stakeholderEmail:'',reportingMonth:state.loadedMonth,reminderDays:30}; state.editingId=null; state.view='add'; render(); }
+function openEdit(id) { const i=state.issues.find(x=>x.id===id); state.form={...i}; state.editingId=id; state.view='add'; render(); }
+function saveIssue() {
+  const f=state.form;
+  if (!f.country||!f.issue||!f.actionPlan) { showToast('Fill in required fields','error'); return; }
+  if (state.editingId) {
+    state.issues=state.issues.map(i=>i.id===state.editingId?{...f,id:state.editingId}:i);
+    showToast('Issue updated');
+  } else {
+    state.issues.push({...f,id:newId()});
+    showToast('Issue added');
+  }
+  state.view='list'; render();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// STATS
+// ═══════════════════════════════════════════════════════════════
+function getStats() {
+  const issues = state.issues;
+  return {
+    open: issues.filter(i=>i.status!=='Closed').length,
+    closed: issues.filter(i=>i.status==='Closed').length,
+    dueSoon: issues.filter(i=>urgency(i)==='critical').length,
+    affected: [...new Set(issues.filter(i=>i.status!=='Closed').map(i=>i.country))].length,
+    total: issues.length,
+  };
+}
+function filteredIssues() {
+  return state.issues.filter(i=>{
+    if (state.filterCountry!=='All'&&i.country!==state.filterCountry) return false;
+    if (state.filterStatus!=='All'&&i.status!==state.filterStatus) return false;
+    if (state.filterArea!=='All'&&i.stressArea!==state.filterArea) return false;
+    if (state.search&&!`${i.country} ${i.issue} ${i.stressArea} ${i.responsibility||''}`.toLowerCase().includes(state.search.toLowerCase())) return false;
+    return true;
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════════════════════════════
+function render() {
+  document.getElementById('app').innerHTML = buildApp();
+  bindEvents();
+}
+
+function buildApp() {
+  const overdue = overdueList();
+  const nav = [
+    {key:'dashboard',label:'📊 Dashboard'},
+    {key:'list',label:'📋 All Issues'},
+    {key:'reminders',label:`🔔 Reminders${overdue.length>0?` (${overdue.length})`:''}`},
+  ];
+  return `
+  <div class="header">
+    <div class="header-left">
+      <div class="logo">🛡</div>
+      <div>
+        <div class="header-title">Strategic Risk Issues Tracker</div>
+        <div class="header-sub">Subsidiaries · Monthly Reporting · ${esc(state.loadedMonth||'—')}</div>
+      </div>
+    </div>
+    <div class="header-right">
+      ${nav.map(n=>`<button class="nav-btn${state.view===n.key?' active':''}" onclick="navigate('${n.key}')">${n.label}</button>`).join('')}
+      <div class="divider"></div>
+      <button class="btn btn-secondary" onclick="document.getElementById('upload-modal').style.display='flex'">📂 Upload Report</button>
+      <button class="btn" style="background:#10B981;color:#fff" onclick="exportToExcel()">⬇ Export Excel</button>
+      <button class="btn btn-primary" onclick="openAdd()">+ Log Issue</button>
+    </div>
+  </div>
+  <div class="breadcrumb">
+    <a onclick="navigate('dashboard')">Dashboard</a>
+    ${state.view!=='dashboard'?`<span>›</span><span style="font-weight:600;color:#374151">${getBreadcrumb()}</span>`:''}
+  </div>
+  <div class="main">
+    ${state.view==='dashboard'?buildDashboard():''}
+    ${state.view==='list'?buildList():''}
+    ${state.view==='detail'?buildDetail():''}
+    ${state.view==='add'?buildAdd():''}
+    ${state.view==='reminders'?buildReminders():''}
+  </div>
+  ${buildUploadModal()}
+  <div id="toast" class="toast" style="display:none"></div>
+  `;
+}
+
+function getBreadcrumb() {
+  if (state.view==='add') return state.editingId?'Edit Issue':'Log New Issue';
+  if (state.view==='detail') { const i=state.issues.find(x=>x.id===state.selectedId); return i?`${esc(i.country)} – ${esc(i.stressArea)}`:'Detail'; }
+  return state.view.charAt(0).toUpperCase()+state.view.slice(1);
+}
+
+function buildDashboard() {
+  const s = getStats();
+  const overdue = overdueList();
+  const kpis = [
+    {label:'Open Issues',value:s.open,color:'#2563EB',icon:'⚠️'},
+    {label:'Due Soon (≤14d)',value:s.dueSoon,color:'#D97706',icon:'⏰'},
+    {label:'Closed',value:s.closed,color:'#16A34A',icon:'✅'},
+    {label:'Countries Affected',value:s.affected,color:'#7C3AED',icon:'🌍'},
+  ];
+  const countryRows = SUBSIDIARIES.map(c=>{
+    const open = state.issues.filter(i=>i.country===c&&i.status!=='Closed').length;
+    const total = state.issues.filter(i=>i.country===c).length;
+    const pending = state.issues.filter(i=>i.country===c&&i.status==='Pending Review').length;
+    if (!total) return `<div class="country-row" style="opacity:.4"><span class="country-name">🌍 ${esc(c)}</span><span style="font-size:10px;color:#D1D5DB">No issues logged</span></div>`;
+    return `<div class="country-row" onclick="state.filterCountry='${c}';navigate('list')">
+      <span class="country-name">🌍 ${esc(c)}</span>
+      <span style="display:flex;gap:7px;align-items:center">
+        ${pending>0?`<span class="badge badge-pending">⏳ ${pending}</span>`:''}
+        <span class="badge ${open>0?'badge-blue':'badge-green'}">${open} open</span>
+        <span style="color:#9CA3AF;font-size:10px">${total} total</span>
+      </span>
+    </div>`;
+  }).join('');
+
+  const areaRows = STRESS_AREAS.map(a=>{
+    const count = state.issues.filter(i=>i.stressArea===a&&i.status!=='Closed').length;
+    if (!count) return '';
+    const pct = Math.round((count/Math.max(s.open,1))*100);
+    return `<div class="bar-row" onclick="state.filterArea='${a}';navigate('list')">
+      <div class="bar-header"><span class="bar-label">${esc(a)}</span><span class="bar-count">${count}</span></div>
+      <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join('');
+
+  const recentRows = state.issues.filter(i=>i.status!=='Closed').slice(0,10).map(i=>{
+    const sc=STATUS_STYLE[i.status]||STATUS_STYLE['Ongoing'];
+    return `<tr onclick="state.selectedId=${i.id};navigate('detail')">
+      <td style="font-weight:700;white-space:nowrap">${esc(i.country)}</td>
+      <td style="color:#374151">${esc(i.stressArea)}</td>
+      <td><div class="truncate" title="${esc(i.issue)}">${esc(i.issue)}</div></td>
+      <td style="color:#374151"><div class="truncate">${esc(i.responsibility||'—')}</div></td>
+      <td style="white-space:nowrap;color:#374151">${fmtDate(i.resolutionTimeline)}</td>
+      <td>${statusBadge(i.status)}</td>
+    </tr>`;
+  }).join('');
+
+  return `
+  <div class="gap-6">
+    <div class="grid-4">${kpis.map(k=>`
+      <div class="kpi-card">
+        <div class="kpi-icon">${k.icon}</div>
+        <div class="kpi-value" style="color:${k.color}">${k.value}</div>
+        <div class="kpi-label">${k.label}</div>
+      </div>`).join('')}
+    </div>
+    ${overdue.length>0?`
+    <div class="alert-banner">
+      <div style="display:flex;align-items:center;gap:10px">
+        <span style="font-size:20px">🔔</span>
+        <div>
+          <div style="font-weight:700;color:#9A3412;font-size:13px">${overdue.length} issue${overdue.length>1?'s':''} approaching resolution deadline</div>
+          <div style="font-size:11px;color:#C2410C">Stakeholder reminders should be dispatched</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:9px">
+        <button class="btn" style="background:#FED7AA;color:#9A3412" onclick="navigate('reminders')">View All</button>
+        <button class="btn btn-orange" onclick="sendAllReminders()">Send All Reminders</button>
+      </div>
+    </div>`:''}
+    <div class="grid-2">
+      <div class="card">
+        <div class="section-title">Subsidiary Overview</div>
+        <div class="scroll-y" style="max-height:370px">${countryRows}</div>
+      </div>
+      <div class="card">
+        <div class="section-title">Issues by Stress Area</div>
+        ${areaRows||'<div style="color:#9CA3AF;font-size:12px">No open issues</div>'}
+      </div>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:13px">
+        <div class="section-title" style="margin:0">Open Issues — ${esc(state.loadedMonth)}</div>
+        <button class="btn btn-ghost" onclick="navigate('list')" style="font-size:11px">View All →</button>
+      </div>
+      <table>
+        <thead><tr><th>Country</th><th>Stress Area</th><th>Issue</th><th>Responsibility</th><th>Timeline</th><th>Status</th></tr></thead>
+        <tbody>${recentRows}</tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+function buildList() {
+  const filtered = filteredIssues();
+  const rows = filtered.map((i,idx)=>{
+    const sc=STATUS_STYLE[i.status]||STATUS_STYLE['Ongoing'];
+    const urg=urgency(i);
+    const d=daysUntil(i.resolutionTimeline);
+    return `<tr class="${idx%2===1?'even':''}">
+      <td style="font-weight:700;white-space:nowrap">${esc(i.country)}</td>
+      <td>${esc(i.stressArea)}</td>
+      <td><div class="truncate" title="${esc(i.issue)}">${esc(i.issue)}</div></td>
+      <td><div class="truncate">${esc(i.responsibility||'—')}</div></td>
+      <td style="white-space:nowrap">${fmtDate(i.resolutionTimeline)}</td>
+      <td>
+        <select class="inline-status" style="background:${sc.bg};color:${sc.color};border-color:${sc.border}" onchange="updateStatus(${i.id},this.value)">
+          ${STATUS_OPTIONS.map(o=>`<option${o===i.status?' selected':''}>${o}</option>`).join('')}
+        </select>
+      </td>
+      <td><span style="display:flex;align-items:center;gap:4px"><span class="dot" style="background:${URG[urg].dot}"></span><span style="font-size:10px;color:${URG[urg].dot};font-weight:700">${d!==null?d+'d':'—'}</span></span></td>
+      <td>
+        <div style="display:flex;gap:5px">
+          <button class="btn" style="background:#EFF6FF;color:#2563EB;font-size:10px;padding:4px 9px" onclick="state.selectedId=${i.id};navigate('detail')">View</button>
+          <button class="btn btn-ghost" style="font-size:10px;padding:4px 9px" onclick="openEdit(${i.id})">Edit</button>
+          <button class="btn" style="background:#FFF7ED;color:#C2410C;font-size:10px;padding:4px 9px" onclick="sendReminder(state.issues.find(x=>x.id===${i.id}))">📧</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+
+  return `
+  <div class="gap-6">
+    <div class="card" style="padding:14px 18px">
+      <div class="filter-grid">
+        <div><label class="label">Search</label><input type="text" placeholder="Country, issue, area, responsibility..." value="${esc(state.search)}" oninput="state.search=this.value;render()"></div>
+        <div><label class="label">Country</label>
+          <select onchange="state.filterCountry=this.value;render()">
+            <option${state.filterCountry==='All'?' selected':''}>All</option>
+            ${SUBSIDIARIES.map(c=>`<option${state.filterCountry===c?' selected':''}>${c}</option>`).join('')}
+          </select>
+        </div>
+        <div><label class="label">Status</label>
+          <select onchange="state.filterStatus=this.value;render()">
+            <option${state.filterStatus==='All'?' selected':''}>All</option>
+            ${STATUS_OPTIONS.map(s=>`<option${state.filterStatus===s?' selected':''}>${s}</option>`).join('')}
+          </select>
+        </div>
+        <div><label class="label">Stress Area</label>
+          <select onchange="state.filterArea=this.value;render()">
+            <option${state.filterArea==='All'?' selected':''}>All</option>
+            ${STRESS_AREAS.map(a=>`<option${state.filterArea===a?' selected':''}>${a}</option>`).join('')}
+          </select>
+        </div>
+        <button class="btn btn-ghost" onclick="state.filterCountry='All';state.filterStatus='All';state.filterArea='All';state.search='';render()">Reset</button>
+      </div>
+    </div>
+    <div style="font-size:11px;color:#6B7280;font-weight:600">Showing ${filtered.length} of ${state.issues.length} issues</div>
+    <div style="background:#fff;border-radius:11px;border:1px solid #E5E7EB;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.05)">
+      <table>
+        <thead><tr><th>Country</th><th>Stress Area</th><th>Issue</th><th>Responsibility</th><th>Timeline</th><th>Status</th><th>Urgency</th><th>Actions</th></tr></thead>
+        <tbody>${rows||'<tr><td colspan="8" style="text-align:center;color:#9CA3AF;padding:24px">No issues match your filters.</td></tr>'}</tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+function buildDetail() {
+  const i = state.issues.find(x=>x.id===state.selectedId);
+  if (!i) return '<div class="card">Issue not found.</div>';
+  const sc = STATUS_STYLE[i.status]||STATUS_STYLE['Ongoing'];
+  const urg = urgency(i);
+  const d = daysUntil(i.resolutionTimeline);
+  return `
+  <div class="gap-6">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px">
+        <div style="flex:1">
+          <div style="font-size:10px;color:#6B7280;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px">${esc(i.country)} · ${esc(i.stressArea)}</div>
+          <div style="font-size:16px;font-weight:800;color:#111827;line-height:1.4">${esc(i.issue)}</div>
+        </div>
+        <div style="display:flex;gap:9px;align-items:center;flex-shrink:0">
+          ${statusBadge(i.status)}
+          <button class="btn btn-ghost" onclick="openEdit(${i.id})">Edit</button>
+          <button class="btn btn-orange" onclick="sendReminder(state.issues.find(x=>x.id===${i.id}))">📧 Send Reminder</button>
+        </div>
+      </div>
+      <div class="detail-meta">
+        ${[['Reporting Month',i.reportingMonth||'—'],['Resolution Deadline',fmtDate(i.resolutionTimeline)],['Days Remaining',d!==null?`<span style="color:${URG[urg].dot};font-weight:700">${d} days</span>`:'—'],['Responsibility',esc(i.responsibility||'—')],['Stakeholder Email',esc(i.stakeholderEmail||'—')],['Reminder Trigger',`${i.reminderDays||30} days before`]].map(([l,v])=>`
+          <div class="detail-meta-item">
+            <div class="meta-label">${l}</div>
+            <div class="meta-value">${v}</div>
+          </div>`).join('')}
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="card"><div class="section-title">Issue Detail</div><div style="font-size:12px;color:#4B5563;line-height:1.8">${esc(i.issue)}</div></div>
+      <div class="card"><div class="section-title">Action Plan</div><div style="font-size:12px;color:#4B5563;line-height:1.8">${esc(i.actionPlan)}</div></div>
+    </div>
+    <div class="card">
+      <div class="section-title">Update Status</div>
+      <div class="status-btns">
+        ${STATUS_OPTIONS.map(opt=>{
+          const sc2=STATUS_STYLE[opt]||{};
+          const active=i.status===opt;
+          return `<button class="status-btn" style="${active?`background:${sc2.bg};color:${sc2.color};border-color:${sc2.border};`:''}" onclick="updateStatus(${i.id},'${opt}');render()">${opt}</button>`;
+        }).join('')}
+      </div>
+    </div>
+    <button class="btn btn-danger" onclick="if(confirm('Delete this issue?'))deleteIssue(${i.id})">🗑 Delete Issue</button>
+  </div>`;
+}
+
+function buildAdd() {
+  const f = state.form;
+  return `
+  <div class="card" style="max-width:820px">
+    <div style="font-weight:800;font-size:16px;color:#111827;margin-bottom:18px">${state.editingId?'Edit Issue':'Log New Risk Issue'}</div>
+    <div class="form-grid">
+      <div><label class="label">Country *</label>
+        <select onchange="state.form.country=this.value">
+          ${SUBSIDIARIES.map(c=>`<option${f.country===c?' selected':''}>${c}</option>`).join('')}
+        </select>
+      </div>
+      <div><label class="label">Stress Area *</label>
+        <select onchange="state.form.stressArea=this.value">
+          ${STRESS_AREAS.map(a=>`<option${f.stressArea===a?' selected':''}>${a}</option>`).join('')}
+        </select>
+      </div>
+      <div class="span-2"><label class="label">Issue Description *</label>
+        <textarea oninput="state.form.issue=this.value">${esc(f.issue||'')}</textarea>
+      </div>
+      <div class="span-2"><label class="label">Action Plan *</label>
+        <textarea style="min-height:90px" oninput="state.form.actionPlan=this.value">${esc(f.actionPlan||'')}</textarea>
+      </div>
+      <div><label class="label">Resolution Timeline</label>
+        <input type="date" value="${esc(f.resolutionTimeline||'')}" onchange="state.form.resolutionTimeline=this.value">
+      </div>
+      <div><label class="label">Status</label>
+        <select onchange="state.form.status=this.value">
+          ${STATUS_OPTIONS.map(o=>`<option${f.status===o?' selected':''}>${o}</option>`).join('')}
+        </select>
+      </div>
+      <div class="span-2"><label class="label">Responsibility (Name/s)</label>
+        <input type="text" value="${esc(f.responsibility||'')}" oninput="state.form.responsibility=this.value">
+      </div>
+      <div><label class="label">Stakeholder Email</label>
+        <input type="email" value="${esc(f.stakeholderEmail||'')}" oninput="state.form.stakeholderEmail=this.value">
+      </div>
+      <div><label class="label">Reporting Month</label>
+        <input type="month" value="${esc(f.reportingMonth||'')}" onchange="state.form.reportingMonth=this.value">
+      </div>
+      <div><label class="label">Reminder Days Before Deadline</label>
+        <input type="number" value="${f.reminderDays||30}" min="1" max="90" oninput="state.form.reminderDays=parseInt(this.value)">
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" onclick="saveIssue()">${state.editingId?'Save Changes':'Add Issue'}</button>
+      <button class="btn btn-ghost" onclick="navigate(state.editingId?'detail':'list')">Cancel</button>
+    </div>
+  </div>`;
+}
+
+function buildReminders() {
+  const overdue = overdueList();
+  const rows = overdue.map(i=>{
+    const d=daysUntil(i.resolutionTimeline);
+    return `<div class="reminder-item" style="background:${d<=14?'#FFF1F2':'#FFF7ED'};border:1px solid ${d<=14?'#FDA4AF':'#FDBA74'}">
+      <div style="flex:1">
+        <div style="font-weight:700;font-size:12px">${esc(i.country)} — ${esc(i.stressArea)}</div>
+        <div style="font-size:11px;color:#6B7280;margin-top:2px">${esc(i.issue.slice(0,90))}${i.issue.length>90?'...':''}</div>
+        <div style="font-size:11px;margin-top:4px">
+          <span style="color:#6B7280">Deadline: </span><strong>${fmtDate(i.resolutionTimeline)}</strong>
+          &nbsp;·&nbsp;<span style="color:${d<=14?'#DC2626':'#D97706'};font-weight:700">${d} days remaining</span>
+          &nbsp;·&nbsp;<span style="color:#374151;font-weight:600">${esc(i.responsibility||'—')}</span>
+        </div>
+      </div>
+      <button class="btn btn-orange" style="white-space:nowrap" onclick="sendReminder(state.issues.find(x=>x.id===${i.id}))">📧 Send</button>
+    </div>`;
+  }).join('');
+
+  const logRows = state.reminderLog.map(r=>`
+    <tr>
+      <td style="white-space:nowrap">${esc(r.sentAt)}</td>
+      <td style="font-weight:600">${esc(r.country)}</td>
+      <td>${esc(r.area)}</td>
+      <td style="color:#2563EB">${esc(r.to)}</td>
+      <td style="color:${r.daysLeft<=14?'#DC2626':'#D97706'};font-weight:700">${r.daysLeft}d</td>
+      <td style="color:#6B7280">${esc(r.subject)}</td>
+    </tr>`).join('');
+
+  return `
+  <div class="gap-6">
+    <div class="card">
+      <div class="section-title">Issues Requiring Reminders</div>
+      ${overdue.length===0?'<div style="color:#6B7280;font-size:12px">No issues currently require reminders. ✅</div>':rows}
+      ${overdue.length>1?`<button class="btn btn-orange" style="margin-top:10px" onclick="sendAllReminders()">📧 Send All ${overdue.length} Reminders</button>`:''}
+    </div>
+    <div class="card">
+      <div class="section-title">Reminder Log (${state.reminderLog.length})</div>
+      ${state.reminderLog.length===0?'<div style="color:#6B7280;font-size:12px">No reminders sent yet.</div>':`
+      <table>
+        <thead><tr><th>Sent At</th><th>Country</th><th>Area</th><th>To / Responsibility</th><th>Days Left</th><th>Subject</th></tr></thead>
+        <tbody>${logRows}</tbody>
+      </table>`}
+    </div>
+  </div>`;
+}
+
+function buildUploadModal() {
+  const prev = state.uploadPreview;
+  return `
+  <div id="upload-modal" class="modal-overlay" style="display:none">
+    <div class="modal">
+      <div class="modal-title">📂 Upload Monthly Report</div>
+      <div class="modal-sub">Upload your filled Excel template to refresh the dashboard for a new reporting month.</div>
+      <div class="dropzone" onclick="document.getElementById('file-input').click()">
+        <div class="dropzone-icon">📊</div>
+        <div style="font-weight:600;color:#374151;font-size:13px">Click to select your Excel file</div>
+        <div style="font-size:11px;color:#9CA3AF;margin-top:4px">.xlsx files only · Export current data first to use as template</div>
+        <input id="file-input" type="file" accept=".xlsx,.xls" style="display:none" onchange="handleFileInput(this.files[0])">
+      </div>
+      ${state.uploadError?`<div class="error-box">⚠️ ${esc(state.uploadError)}</div>`:''}
+      ${prev?`
+      <div class="success-box">✅ ${prev.length} issues found — preview below</div>
+      <div class="preview-list">
+        ${prev.slice(0,8).map(i=>`<div class="preview-row"><span style="font-weight:600;min-width:100px">${esc(i.country)}</span><span style="color:#6B7280">${esc(i.stressArea)}</span><span style="color:#9CA3AF">· ${esc(i.status)}</span></div>`).join('')}
+        ${prev.length>8?`<div style="color:#9CA3AF;margin-top:4px">…and ${prev.length-8} more</div>`:''}
+      </div>
+      <div>
+        <label class="label">Upload Mode</label>
+        <div style="display:flex;gap:10px;margin-top:5px">
+          <div class="mode-card${state.uploadMode==='replace'?' selected':''}" onclick="state.uploadMode='replace';render();document.getElementById('upload-modal').style.display='flex'">
+            <div class="mode-label">🔄 Replace All</div>
+            <div class="mode-desc">Clear existing data, load only this file</div>
+          </div>
+          <div class="mode-card${state.uploadMode==='merge'?' selected':''}" onclick="state.uploadMode='merge';render();document.getElementById('upload-modal').style.display='flex'">
+            <div class="mode-label">🔀 Merge</div>
+            <div class="mode-desc">Add new + update existing issues</div>
+          </div>
+        </div>
+      </div>`:''}
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="state.uploadModal=false;state.uploadPreview=null;state.uploadError='';document.getElementById('upload-modal').style.display='none';render()">Cancel</button>
+        ${prev?`<button class="btn btn-primary" onclick="confirmUpload()">Load ${prev.length} Issues →</button>`:''}
+      </div>
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// BIND EVENTS
+// ═══════════════════════════════════════════════════════════════
+function bindEvents() {
+  // Close modal on overlay click
+  const modal = document.getElementById('upload-modal');
+  if (modal) modal.addEventListener('click', e=>{ if(e.target===modal){ state.uploadPreview=null;state.uploadError='';modal.style.display='none';render(); }});
+}
+
+// ═══════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════
+render();
+</script>
+</body>
+</html>
